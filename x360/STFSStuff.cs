@@ -1,8 +1,7 @@
-﻿using System;
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Diagnostics;
-using RB3toCON.Library;
+using RB3toCON.Resources;
 
 #pragma warning disable CS8618
 
@@ -305,7 +304,7 @@ namespace Nautilus.x360
             xKV.Position = 0x9B8 + xbase;
             xC = xKV.ReadBytes(0x1A8);
             // D is a constant
-            xK.D = ByteLibrary.XK0;
+            xK.D = EmbeddedResources.XK0;
             xKV.Position = 0x28C + xbase;
             xK.Exponent = xKV.ReadBytes(4);
             xKV.Position = 0x298 + xbase;

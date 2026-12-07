@@ -2,7 +2,7 @@
 using System.Security.Cryptography;
 using System.Runtime.CompilerServices;
 using System.Globalization;
-using RB3toCON.Library;
+using RB3toCON.Resources;
 using SkiaSharp;
 
 #pragma warning disable CS8600
@@ -1227,7 +1227,7 @@ namespace Nautilus.x360
             for (var i = 0; i < 0xF; i++)
                 xLisc.Add(new STFSLicense(0, 0, 0, false));
             IDTransfer = TransferLock.AllowTransfer;
-            xPackageImage = ByteLibrary.RockshelfImage;
+            xPackageImage = EmbeddedResources.RockshelfImage;
             xContentImage = xPackageImage;
         }
 
@@ -1825,12 +1825,12 @@ namespace Nautilus.x360
                             if (!xDev)
                             {
                                 xRSAKeyz.Exponent = new byte[] { 0, 1, 0, 1 };
-                                xRSAKeyz.Modulus = ByteLibrary.XK1;
+                                xRSAKeyz.Modulus = EmbeddedResources.XK1;
                             }
                             else
                             {
                                 xRSAKeyz.Exponent = new byte[] { 0, 0, 0, 3 };
-                                var xLK = new DJsIO(ByteLibrary.XK4, true);
+                                var xLK = new DJsIO(EmbeddedResources.XK4, true);
                                 xRSAKeyz.Modulus = xLK.ReadBytes(0x100);
                                 xLK.Close();
                             }
@@ -2674,7 +2674,7 @@ namespace Nautilus.x360
                             var xRSAKeyz = new RSAParameters
                             {
                                 Exponent = new byte[] { 0, 0, 0, 3 },
-                                Modulus = ByteLibrary.XK6
+                                Modulus = EmbeddedResources.XK6
                             };
                             xIO.Position = 4;
                             var xCert = xIO.ReadBytes(0xA8);

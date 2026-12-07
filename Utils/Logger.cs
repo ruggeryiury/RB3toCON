@@ -1,7 +1,14 @@
+using System.Text.Json;
+
 namespace RB3toCON.Library
 {
-  public class Logger
+  public static class Logger
   {
+
+    /// <summary>
+    /// Gets the JSON serializer options configured to produce indented output.
+    /// </summary>
+    public static readonly JsonSerializerOptions LogWithIndent = new() { WriteIndented = true };
     public static void Log(string message)
     {
       Console.WriteLine(message);

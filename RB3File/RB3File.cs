@@ -1,9 +1,8 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using CommandLine;
-using static RB3toCON.Utils.AppUtils;
+using RB3toCON.Library;
 
-namespace RB3toCON.RB3File
+namespace RB3toCON.RB3
 {
   /// <summary>
   /// <i>A class that represents a Rock Band 3 Song Package file.</i><br/><br/>
@@ -61,9 +60,9 @@ namespace RB3toCON.RB3File
         Magic = magic,
         FileVersion = Reader.ReadByte(),
         SongsCount = Reader.ReadUInt16(),
-        DTAFileLength = ReadUInt24(Reader),
-        DescriptionLength = ReadUInt24(Reader),
-        ThumbnailLength = ReadUInt24(Reader),
+        DTAFileLength = UIntReaderExtra.ReadUInt24(Reader),
+        DescriptionLength = UIntReaderExtra.ReadUInt24(Reader),
+        ThumbnailLength = UIntReaderExtra.ReadUInt24(Reader),
         FilesFormat = (RB3FileFilesFormat)Reader.ReadByte(),
         CreatorThumbnailLength = Reader.ReadUInt16(),
         NameLength = Reader.ReadByte(),
@@ -80,7 +79,7 @@ namespace RB3toCON.RB3File
         CreationMonth = Reader.ReadByte(),
         CreationDay = Reader.ReadByte(),
         SongDataOffset = Reader.ReadUInt32(),
-        PackageSize = ReadUInt48(Reader),
+        PackageSize = UIntReaderExtra.ReadUInt48(Reader),
         RMSCharterID = Reader.ReadBytes(0x0c),
         RMSSongID = Reader.ReadBytes(0x0c),
         RMSSongVersion = Reader.ReadUInt16(),
@@ -108,12 +107,12 @@ namespace RB3toCON.RB3File
           MIDIFileLength = Reader.ReadUInt32(),
           ArtworkFileLength = Reader.ReadUInt32(),
           MILOFileLength = Reader.ReadUInt32(),
-          PANFileLength = ReadUInt24(Reader),
-          USRFileLength = ReadUInt24(Reader),
-          VNNFileLength = ReadUInt24(Reader),
-          VOCFileLength = ReadUInt24(Reader),
-          XVOCABFileLength = ReadUInt24(Reader),
-          WeightsFileLength = ReadUInt24(Reader),
+          PANFileLength = UIntReaderExtra.ReadUInt24(Reader),
+          USRFileLength = UIntReaderExtra.ReadUInt24(Reader),
+          VNNFileLength = UIntReaderExtra.ReadUInt24(Reader),
+          VOCFileLength = UIntReaderExtra.ReadUInt24(Reader),
+          XVOCABFileLength = UIntReaderExtra.ReadUInt24(Reader),
+          WeightsFileLength = UIntReaderExtra.ReadUInt24(Reader),
         };
 
         Stream.Seek(SONG_ENTRY_PADDING_LENGTH, SeekOrigin.Current);
@@ -159,7 +158,7 @@ namespace RB3toCON.RB3File
     public async Task StreamDTAFileBytes(string outputPath)
     {
       if (Header.DTAFileLength == 0) return;
-      await CopyStreamRangeAsync(Stream, outputPath, 0x200 + (Header.SongsCount * 0x60) + Header.NameLength + Header.FolderNameLength + Header.CreatorNameLength, Header.DTAFileLength);
+      await StreamCopy.CopyStreamRangeAsync(Stream, outputPath, 0x200 + (Header.SongsCount * 0x60) + Header.NameLength + Header.FolderNameLength + Header.CreatorNameLength, Header.DTAFileLength);
     }
 
     public byte[] GetDescriptionFileBytes()
@@ -249,9 +248,9 @@ namespace RB3toCON.RB3File
       await using var outStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 0x14000, useAsync: true);
       Stream.Seek(offset, SeekOrigin.Begin);
 
-      await CopyStreamAsync(Stream, outStream, 0x20);
+      await StreamCopy.CopyStreamAsync(Stream, outStream, 0x20);
       Stream.Seek(offset + 0x20, SeekOrigin.Begin);
-      await CopyAndSwap16Async(Stream, outStream, entry.ArtworkFileLength - 0x20);
+      await StreamCopy.CopyAndSwap16Async(Stream, outStream, entry.ArtworkFileLength - 0x20);
 
       return true;
     }
@@ -322,7 +321,7 @@ namespace RB3toCON.RB3File
         default:
           throw new Exception("Unknown value for file extraction type.");
       }
-      await CopyStreamRangeAsync(Stream, outputPath, offset, length);
+      await StreamCopy.CopyStreamRangeAsync(Stream, outputPath, offset, length);
 
 
       return true;
@@ -330,16 +329,10 @@ namespace RB3toCON.RB3File
 
     public async Task ExtractToSTFS(string extractionPath)
     {
-      if (!Directory.Exists(extractionPath))
-      {
-        Directory.CreateDirectory(extractionPath);
-      }
+      if (!Directory.Exists(extractionPath)) Directory.CreateDirectory(extractionPath);
       else
       {
-        foreach (var file in Directory.GetFiles(extractionPath))
-        {
-          File.Delete(file);
-        }
+        foreach (var file in Directory.GetFiles(extractionPath)) File.Delete(file);
       }
 
       // Stars as 1 due to the DTA.

@@ -1,4 +1,4 @@
-namespace RB3toCON.Library
+namespace RB3toCON.Resources
 {
   /// <summary>
   /// <i>A class with static properties and methods to manage the applcation resources.</i><br/><br/>
@@ -8,7 +8,7 @@ namespace RB3toCON.Library
   /// 
   /// You can dispose of all files and folders using the <c>CleanTemporaryEntries()</c> method.
   /// </summary>
-  public class MyResources
+  public static class ResourceManager
   {
 
     private readonly static List<string> TemporaryFiles = [];
