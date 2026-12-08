@@ -7,7 +7,7 @@ var parser = new Parser(settings => settings.HelpWriter = null);
 var result = parser.ParseArguments<RB3toCONConverterOptions>(args);
 
 return await result.MapResult(
-  async (RB3toCONConverterOptions options) =>
+  async options =>
   {
     // Check input file existence
     if (!File.Exists(options.RB3FilePath)) throw new FileNotFoundException($"Provided Rock Band 3 Song Package file path ({options.RB3FilePath}) does not exists.", options.RB3FilePath);
@@ -24,7 +24,8 @@ return await result.MapResult(
     }
 
     using RB3File rb3 = new(options.RB3FilePath);
-    return await rb3.ConvertToSTFS(options.CONFilePath, options.PackageName, options.PackageDesc);
+    await rb3.ConvertToSTFS(options.CONFilePath, options.PackageName, options.PackageDesc);
+    return 0;
   },
   errors =>
   {

@@ -32,13 +32,13 @@ namespace RB3toCON.ArgParser
     {
       Console.WriteLine("USAGE:");
       Console.WriteLine("-o --output              | (OPTIONAL)");
-      Console.WriteLine("Path                     | \n");
+      Console.WriteLine("Path (string)            | \n");
 
       Console.WriteLine("POSITIONAL ARGUMENTS");
       Console.WriteLine("RB3FilePath              | (REQUIRED)");
-      Console.WriteLine("Path                     | The Rock Band 3 Song Package file to be converted.\n");
+      Console.WriteLine("Path (string)            | The Rock Band 3 Song Package file to be converted.\n");
       Console.WriteLine("CONFilePath              | (OPTIONAL)");
-      Console.WriteLine("Path                     | The destination path of the converted Xbox 360 CON file.\n");
+      Console.WriteLine("Path (string)            | The destination path of the converted Xbox 360 CON file.\n");
     }
   }
 }

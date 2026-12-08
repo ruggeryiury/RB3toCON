@@ -18,33 +18,58 @@ namespace RB3toCON.Core
   {
     #region Consts
     /// <summary>
-    /// The size of the (12 bytes).
+    /// The size of the song entry padding (12 bytes).
     /// </summary>
-    public static readonly byte SONG_ENTRY_PADDING_LENGTH = 0x0c;
+    public static readonly int SONG_ENTRY_PADDING_LENGTH = 0x0c;
     #endregion
 
-    private string FilePath { get; set; }
+    /// <summary>
+    /// The path to the working RB3 file.
+    /// </summary>
+    public string FilePath { get; private set; }
+    /// <summary>
+    /// A <c>FileStream</c> instance pointing to the working RB3 file.
+    /// </summary>
     private FileStream Stream { get; set; }
+    /// <summary>
+    /// A <c>BinaryReader</c> instance pointing to the working RB3 file.
+    /// </summary>
     private BinaryReader Reader { get; set; }
+    private bool _Disposed = true;
+    private bool IsDisposed()
+    {
+      return _Disposed;
+    }
 
     #region Public
+    /// <summary>
+    /// An object with parsed values from the RB3 file header.
+    /// </summary>
     public RB3FileHeader Header { get; init; }
+    /// <summary>
+    /// An array of objects with parsed data for each song entry on the RB3 file.
+    /// </summary>
     public List<RB3FileSongEntry> Entries { get; init; } = [];
-    // public long Position { get => Stream.Position; set => Stream.Position = value; }
-    // public long FileLength => Stream.Length;
-    // public void Seek(long offset, SeekOrigin origin = SeekOrigin.Begin)
-    // {
-    //   Stream.Seek(offset, origin);
-    // }
     #endregion
 
 
     #region Constructor
+    /// <summary>
+    /// <i>A class that represents a Rock Band 3 Song Package file.</i><br/><br/>
+    /// 
+    /// Once instantiated, it also initializes a <c>FileStream</c> and <c>BinaryReader</c> instances pointing to the file
+    /// to parse its contents in memory.<br/><br/>
+    /// 
+    /// The overlying instances stays active until you dispose of the variable on the scope it's initialized.
+    /// </summary>
+    /// <param name="filePath">The path to a valid RB3 file.</param>
+    /// <exception cref="NotSupportedException">If the RB3 file contains total or partial encrypted contents.</exception>
     public RB3File(string filePath)
     {
       FilePath = filePath;
       Stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
       Reader = new BinaryReader(Stream, Encoding.UTF8);
+      _Disposed = false;
       Header = ParseHeader();
 
       if (Header.PackageEncryptionType != RB3FilePkgEncryptionType.Decrypted) throw new NotSupportedException("Can't create CON files out of unencrypted RB3 song files.");
@@ -52,8 +77,14 @@ namespace RB3toCON.Core
     }
 
     #endregion
+    /// <summary>
+    /// Parses the RB3 file header.
+    /// </summary>
+    /// <returns>An object with parsed values from the RB3 file header.</returns>
+    /// <exception cref="InvalidDataException">If the file signature and contents are invalid.</exception>
     public RB3FileHeader ParseHeader()
     {
+      Stream.Seek(0x00, SeekOrigin.Begin);
       var magic = Encoding.UTF8.GetString(Reader.ReadBytes(3));
       if (magic != "RB3") throw new InvalidDataException("Provided Rock Band 3 Song Package file is an invalid RB3 file.");
 
@@ -94,6 +125,11 @@ namespace RB3toCON.Core
       return header;
     }
 
+    /// <summary>
+    /// Parses and returns an array with objects representing the song entries from the RB3 file.
+    /// </summary>
+    /// <param name="header">An object with parsed values from the RB3 file header.</param>
+    /// <returns>An array of objects with parsed data for each song entry on the RB3 file.</returns>
     public List<RB3FileSongEntry> ParseSongEntries(RB3FileHeader header)
     {
       List<RB3FileSongEntry> entries = [];
@@ -124,11 +160,19 @@ namespace RB3toCON.Core
       return entries;
     }
 
+    /// <summary>
+    /// Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
+    /// </summary>
     public void Dispose()
     {
       Reader.Close();
+      _Disposed = true;
+      GC.SuppressFinalize(this);
     }
 
+    /// <summary>
+    /// Returns the package name used by the RB3 file.
+    /// </summary>
     public string GetPackageName()
     {
       if (Header.NameLength == 0) return "";
@@ -136,6 +180,9 @@ namespace RB3toCON.Core
       return Encoding.UTF8.GetString(Reader.ReadBytes(Header.NameLength));
     }
 
+    /// <summary>
+    /// Returns the default package folder name used by the RB3 file.
+    /// </summary>
     public string GetDefaultPackageFolderName()
     {
       if (Header.FolderNameLength == 0) return "";
@@ -143,6 +190,9 @@ namespace RB3toCON.Core
       return Encoding.UTF8.GetString(Reader.ReadBytes(Header.FolderNameLength));
     }
 
+    /// <summary>
+    /// Returns the package creator name of the RB3 file. Returns an empty string if no creator name were settled for the RB3 file.
+    /// </summary>
     public string GetPackageCreatorName()
     {
       if (Header.CreatorNameLength == 0) return "";
@@ -150,6 +200,9 @@ namespace RB3toCON.Core
       return Encoding.UTF8.GetString(Reader.ReadBytes(Header.CreatorNameLength));
     }
 
+    /// <summary>
+    /// Returns a <c>byte[]</c> with the package DTA file contents. Returns an empty array if there's no DTA file embedded to the song package.
+    /// </summary>
     public byte[] GetDTAFileBytes()
     {
       if (Header.DTAFileLength == 0) return [];
@@ -157,19 +210,27 @@ namespace RB3toCON.Core
       return Reader.ReadBytes(checked((int)Header.DTAFileLength));
     }
 
+    /// <summary>
+    /// Asynchronously streams the package DTA file contents to an output path. The operation won't be performed if there's no DTA file embedded to the song package.
+    /// </summary>
+    /// <param name="outputPath">The output path of the DTA file contents.</param>
     public async Task StreamDTAFileBytes(string outputPath)
     {
       if (Header.DTAFileLength == 0) return;
       await StreamCopy.CopyStreamRangeAsync(Stream, outputPath, 0x200 + (Header.SongsCount * 0x60) + Header.NameLength + Header.FolderNameLength + Header.CreatorNameLength, Header.DTAFileLength);
     }
-
+    /// <summary>
+    /// Returns a <c>byte[]</c> with the description (Markdown) file contents. Returns an empty array if there's no description file embedded to the song package.
+    /// </summary>
     public byte[] GetDescriptionFileBytes()
     {
       if (Header.DescriptionLength == 0) return [];
       Stream.Seek(0x200 + (Header.SongsCount * 0x60) + Header.NameLength + Header.FolderNameLength + Header.CreatorNameLength + Header.DTAFileLength, SeekOrigin.Begin);
       return Reader.ReadBytes(checked((int)Header.DescriptionLength));
     }
-
+    /// <summary>
+    /// Returns a <c>byte[]</c> with the package thumbnail file contents. Returns an empty array if there's no thumbnail file embedded to the song package.
+    /// </summary>
     public byte[] GetThumbnailFileBytes()
     {
       if (Header.ThumbnailLength == 0) return [];
@@ -177,6 +238,9 @@ namespace RB3toCON.Core
       return Reader.ReadBytes(checked((int)Header.ThumbnailLength));
     }
 
+    /// <summary>
+    /// Returns a <c>byte[]</c> with the package creator thumbnail file contents. Returns an empty array if there's no creator thumbnail file embedded to the song package.
+    /// </summary>
     public byte[] GetCreatorThumbnailFileBytes()
     {
       if (Header.CreatorThumbnailLength == 0) return [];
@@ -184,6 +248,12 @@ namespace RB3toCON.Core
       return Reader.ReadBytes(checked((int)Header.CreatorThumbnailLength));
     }
 
+    /// <summary>
+    /// Returns the offset of a specific file from a song entry.
+    /// </summary>
+    /// <param name="entry">An object representing a song entry from the RB3 file.</param>
+    /// <param name="fileType">The file type you want to get the offset from.</param>
+    /// <exception cref="ArgumentException">If an unknown value is requested to calculate</exception>
     public int CalculateRelOffsetFromSongEntry(RB3FileSongEntry entry, FileExtractionTypes fileType)
     {
       switch (fileType)
@@ -229,10 +299,19 @@ namespace RB3toCON.Core
             return (int)(entry.MOGGFileLength + entry.MIDIFileLength + entry.ArtworkFileLength + entry.MILOFileLength + entry.PANFileLength + entry.USRFileLength + entry.VNNFileLength + entry.VOCFileLength + entry.XVOCABFileLength);
           }
         default:
-          throw new NotSupportedException("Unknown value for file extraction type.");
+          throw new ArgumentException("Unknown value for file extraction type.");
       }
     }
 
+    /// <summary>
+    /// Extracts the texture file of a specific song from the RB3 file to an output path.
+    /// The texture file can be exchanged to both Xbox 360 and PS3 format.
+    /// Returns <c>false</c> if the provided songname doesn't resolve to any song inside
+    /// the song package.
+    /// </summary>
+    /// <param name="songname">The internal songname of the song.</param>
+    /// <param name="format">The output format of the texture file.</param>
+    /// <param name="outputPath">The output path of the extracted texture file.</param>
     public async Task<bool> StreamSongArtwork(string songname, RB3FileFilesFormat format, string outputPath)
     {
       // Use the generic StreamSongFile method if the 
@@ -257,6 +336,15 @@ namespace RB3toCON.Core
       return true;
     }
 
+    /// <summary>
+    /// Extracts a specific file from a song inside the song package. Returns <c>false</c> if the provided songname doesn't resolve to any song inside
+    /// the song package.
+    /// </summary>
+    /// <param name="songname"></param>
+    /// <param name="fileType"></param>
+    /// <param name="outputPath"></param>
+    /// <returns></returns>
+    /// <exception cref="Exception">If</exception>
     public async Task<bool> StreamSongFile(string songname, FileExtractionTypes fileType, string outputPath)
     {
       var entryI = Entries.FindIndex(entry => entry.SongInternalName == songname);
@@ -321,7 +409,7 @@ namespace RB3toCON.Core
             break;
           }
         default:
-          throw new Exception("Unknown value for file extraction type.");
+          throw new NotSupportedException("Unknown value for file extraction type.");
       }
       await StreamCopy.CopyStreamRangeAsync(Stream, outputPath, offset, length);
 
@@ -329,6 +417,10 @@ namespace RB3toCON.Core
       return true;
     }
 
+    /// <summary>
+    /// Extracts the file contents of the song package file formatted to Xbox 360 CON contents.
+    /// </summary>
+    /// <param name="extractionPath">A folder path where the contents will be extracted.</param>
     public async Task ExtractToSTFS(string extractionPath)
     {
       if (!Directory.Exists(extractionPath)) Directory.CreateDirectory(extractionPath);
@@ -418,7 +510,14 @@ namespace RB3toCON.Core
       }
     }
 
-    public async Task<int> ConvertToSTFS(string outputPath, string? packageName, string? packageDesc)
+    /// <summary>
+    /// Converts the Rock Band 3 Song Package file into a Xbox 360 CON file. 
+    /// </summary>
+    /// <param name="outputPath">The output path of the created Xbox 360 CON file.</param>
+    /// <param name="packageName"><c>OPTIONAL</c> The package name displayed on the Xbox 360 CON file.</param>
+    /// <param name="packageDesc"><c>OPTIONAL</c> The package description displayed on the Xbox 360 CON file.</param>
+    /// <exception cref="Exception">When the created CON file can't be unlocked.</exception>
+    public async Task ConvertToSTFS(string outputPath, string? packageName, string? packageDesc)
     {
       if (File.Exists(outputPath)) File.Delete(outputPath);
       List<string> allSongnames = [.. Entries.Select(entry => entry.SongInternalName)];
@@ -512,7 +611,7 @@ namespace RB3toCON.Core
       stfs.HeaderData.Title_Package = "Rock Band 3";
       stfs.HeaderData.SetLanguage(Languages.English);
       stfs.HeaderData.Title_Display = packageName ?? GetPackageName();
-      stfs.HeaderData.Description = "";
+      stfs.HeaderData.Description = packageDesc ?? "";
       stfs.STFSType = STFSType.Type0;
       stfs.HeaderData.MakeAnonymous();
       stfs.HeaderData.ThisType = PackageType.SavedGame;
@@ -522,7 +621,6 @@ namespace RB3toCON.Core
 
       if (!CONUnlocker.UnlockCON(outputPath)) throw new Exception("There was an error unlocking CON file.");
       ResourceManager.CleanTemporaryEntries();
-      return 0;
     }
   }
 
