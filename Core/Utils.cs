@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RB3toCON.Library
+namespace RB3toCON.Utils
 {
   /// <summary>
   /// Provides conversion methods for byte arrays and hexadecimal strings.

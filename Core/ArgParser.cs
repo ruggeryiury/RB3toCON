@@ -1,9 +1,8 @@
 using CommandLine;
-using System.ComponentModel.DataAnnotations;
 
-namespace RB3toCON.Internals
+namespace RB3toCON.ArgParser
 {
-  internal sealed class ArgumentParserOptions
+  public sealed class RB3toCONConverterOptions
   {
     /// <summary>
     /// The Rock Band 3 Song Package file to be converted.
@@ -19,23 +18,27 @@ namespace RB3toCON.Internals
     /// The package title displayed on the CON file.
     /// </summary>
     [Option('n', "package-name", Default = null)]
-    [StringLength(0x80)]
     public string? PackageName { get; set; }
     /// <summary>
     /// The package title displayed on the CON file.
     /// </summary>
     [Option('d', "package-desc", Default = null)]
-    [StringLength(0x80)]
     public string? PackageDesc { get; set; }
   }
-  public static class ArgumentParser
-  {
 
-    internal static (bool isValid, List<ValidationResult> results) ValidateArgs(ArgumentParserOptions options)
+  public class ArgParserHelp
+  {
+    public static void PrintRB3toCONConverterHelp()
     {
-      var results = new List<ValidationResult>();
-      bool isValid = Validator.TryValidateObject(options, new ValidationContext(options), results, validateAllProperties: true);
-      return (isValid, results);
+      Console.WriteLine("USAGE:");
+      Console.WriteLine("-o --output              | (OPTIONAL)");
+      Console.WriteLine("Path                     | \n");
+
+      Console.WriteLine("POSITIONAL ARGUMENTS");
+      Console.WriteLine("RB3FilePath              | (REQUIRED)");
+      Console.WriteLine("Path                     | The Rock Band 3 Song Package file to be converted.\n");
+      Console.WriteLine("CONFilePath              | (OPTIONAL)");
+      Console.WriteLine("Path                     | The destination path of the converted Xbox 360 CON file.\n");
     }
   }
 }

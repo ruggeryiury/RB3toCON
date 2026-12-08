@@ -1,8 +1,10 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using RB3toCON.Library;
+using Nautilus.x360;
+using RB3toCON.Resources;
+using RB3toCON.Utils;
 
-namespace RB3toCON.RB3
+namespace RB3toCON.Core
 {
   /// <summary>
   /// <i>A class that represents a Rock Band 3 Song Package file.</i><br/><br/>
@@ -415,7 +417,115 @@ namespace RB3toCON.RB3
         }
       }
     }
+
+    public async Task<int> ConvertToSTFS(string outputPath, string? packageName, string? packageDesc)
+    {
+      if (File.Exists(outputPath)) File.Delete(outputPath);
+      List<string> allSongnames = [.. Entries.Select(entry => entry.SongInternalName)];
+
+      // Creates a new temporary path to extract all the RB3 file contents
+      string tempDir = Path.Combine(Path.GetTempPath(), Path.ChangeExtension(Path.GetRandomFileName(), null));
+
+      // Extracts all RB3 file contents to the temporary file and adds it to ResourceManager to be deleted at the end of the file
+      await ExtractToSTFS(tempDir);
+      ResourceManager.AddFolder(tempDir);
+
+      // Creates a new instance of the STFS creator
+      CreateSTFS stfs = new();
+
+      // Creates the first folder "songs" and assign the extracted DTA to the STFS file system.
+      stfs.AddFolder("songs");
+      stfs.AddFile(Path.Combine(tempDir, "songs/songs.dta"), "songs/songs.dta");
+
+      // Now, let's iterate through all entries from the RB3 file and 
+      // Add its files and folders
+      foreach (var entry in Entries)
+      {
+        stfs.AddFolder($"songs/{entry.SongInternalName}");
+        stfs.AddFolder($"songs/{entry.SongInternalName}/gen");
+
+        List<(string RealPath, string IntRelativePath)> files = [];
+
+        if (entry.MOGGFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.mogg";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.MIDIFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.mid";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.ArtworkFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/gen/{entry.SongInternalName}_keep.png_xbox";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.MILOFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/gen/{entry.SongInternalName}.milo_xbox";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.PANFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.pan";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.USRFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.usr";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.VNNFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.vnn";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.VOCFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.voc";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.XVOCABFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/{entry.SongInternalName}.xvocab";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+        if (entry.WeightsFileLength > 0)
+        {
+          string path = $"songs/{entry.SongInternalName}/gen/{entry.SongInternalName}_weights.bin";
+          files.Add((Path.Combine(tempDir, path), path));
+        }
+
+        foreach (var (realPath, relPath) in files)
+        {
+          stfs.AddFile(realPath, relPath);
+        }
+      }
+
+      Console.WriteLine($"Writing CON file \"{outputPath}\"...");
+
+      stfs.HeaderData.ContentImageBinary = EmbeddedResources.RockshelfImage;
+      stfs.HeaderData.PackageImageBinary = EmbeddedResources.RockshelfImage;
+      stfs.HeaderData.TitleID = 0x45410914;
+      stfs.HeaderData.Publisher = "";
+      stfs.HeaderData.Title_Package = "Rock Band 3";
+      stfs.HeaderData.SetLanguage(Languages.English);
+      stfs.HeaderData.Title_Display = packageName ?? GetPackageName();
+      stfs.HeaderData.Description = "";
+      stfs.STFSType = STFSType.Type0;
+      stfs.HeaderData.MakeAnonymous();
+      stfs.HeaderData.ThisType = PackageType.SavedGame;
+      var signature = new RSAParams(Path.Combine(AppContext.BaseDirectory, "Resources", "KV.bin"));
+      var xy = new STFSPackage(stfs, signature, outputPath);
+      xy.CloseIO();
+
+      if (!CONUnlocker.UnlockCON(outputPath)) throw new Exception("There was an error unlocking CON file.");
+      ResourceManager.CleanTemporaryEntries();
+      return 0;
+    }
   }
+
 
   #region Types
 

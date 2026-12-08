@@ -1,4 +1,4 @@
-namespace RB3toCON.Resources
+namespace RB3toCON.Core
 {
   /// <summary>
   /// <i>A class with static properties and methods to manage the applcation resources.</i><br/><br/>
