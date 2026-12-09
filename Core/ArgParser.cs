@@ -31,14 +31,15 @@ namespace RB3toCON.ArgParser
     public static void PrintRB3toCONConverterHelp()
     {
       Console.WriteLine("USAGE:");
-      Console.WriteLine("-o --output              | (OPTIONAL)");
-      Console.WriteLine("Path (string)            | \n");
+      Console.WriteLine("-o --output                        | (OPTIONAL)");
+      Console.WriteLine("Directory (path)                   | The output directory where the contents will be extracted.\n");
 
       Console.WriteLine("POSITIONAL ARGUMENTS");
-      Console.WriteLine("RB3FilePath              | (REQUIRED)");
-      Console.WriteLine("Path (string)            | The Rock Band 3 Song Package file to be converted.\n");
-      Console.WriteLine("CONFilePath              | (OPTIONAL)");
-      Console.WriteLine("Path (string)            | The destination path of the converted Xbox 360 CON file.\n");
+      Console.WriteLine("RB3FilePath                        | (REQUIRED)");
+      Console.WriteLine("File (path)                        | The Rock Band 3 Song Package file to be converted.\n");
+
+      Console.WriteLine("CONFilePath                        | (OPTIONAL)");
+      Console.WriteLine("File (path)                        | The destination path of the converted Xbox 360 CON file.\n");
     }
   }
 }
