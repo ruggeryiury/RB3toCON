@@ -20,6 +20,7 @@ namespace RB3toCON.Utils
     {
       return Convert.ToHexString(Convert.FromBase64String(base64Str)).ToLowerInvariant();
     }
+
     /// <summary>
     /// Converts a byte array into a lowercase hexadecimal string.
     /// </summary>
@@ -55,6 +56,7 @@ namespace RB3toCON.Utils
 
       return Convert.FromHexString(hex.Replace("0x", "", StringComparison.OrdinalIgnoreCase));
     }
+
     /// <summary>
     /// Converts a byte array into a lowercase hexadecimal string and writes it to JSON.
     /// </summary>
@@ -66,6 +68,7 @@ namespace RB3toCON.Utils
       writer.WriteStringValue(Convert.ToHexString(value).ToLowerInvariant());
     }
   }
+
   /// <summary>
   /// Provides additional methods for reading unsigned integers of non-standard sizes.
   /// </summary>
@@ -86,12 +89,9 @@ namespace RB3toCON.Utils
       if (bytes.Length != 3)
         throw new EndOfStreamException();
 
-      return (uint)(
-          bytes[0] |
-          (bytes[1] << 8) |
-          (bytes[2] << 16)
-      );
+      return (uint)(bytes[0] | (bytes[1] << 8) | (bytes[2] << 16));
     }
+
     /// <summary>
     /// Reads a 48-bit unsigned integer from a binary reader using little-endian byte order.
     /// </summary>
@@ -107,16 +107,10 @@ namespace RB3toCON.Utils
       if (bytes.Length != 6)
         throw new EndOfStreamException();
 
-      return (ulong)(
-          bytes[0] |
-          (bytes[1] << 8) |
-          (bytes[2] << 16) |
-          (bytes[3] << 24) |
-          (bytes[4] << 32) |
-          (bytes[5] << 40)
-      );
+      return (ulong)(bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24) | (bytes[4] << 32) | (bytes[5] << 40));
     }
   }
+
   /// <summary>
   /// Provides asynchronous methods for copying data between streams.
   /// </summary>
@@ -137,17 +131,10 @@ namespace RB3toCON.Utils
     {
       source.Position = sourceOffset;
 
-      if (File.Exists(destinationPath)) File.Delete(destinationPath);
+      if (File.Exists(destinationPath))
+        File.Delete(destinationPath);
 
-      await using var destination = new FileStream(
-          destinationPath,
-          FileMode.Create,
-          FileAccess.Write,
-          FileShare.None,
-          bufferSize: 0x14000,
-          useAsync: true
-      );
-
+      await using var destination = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 0x14000, useAsync: true);
 
       byte[] buffer = new byte[0x14000];
 
@@ -155,20 +142,17 @@ namespace RB3toCON.Utils
       {
         int bytesToRead = (int)Math.Min(buffer.Length, length);
 
-        int bytesRead = await source.ReadAsync(
-            buffer.AsMemory(0, bytesToRead)
-        );
+        int bytesRead = await source.ReadAsync(buffer.AsMemory(0, bytesToRead));
 
         if (bytesRead == 0)
           throw new EndOfStreamException();
 
-        await destination.WriteAsync(
-            buffer.AsMemory(0, bytesRead)
-        );
+        await destination.WriteAsync(buffer.AsMemory(0, bytesRead));
 
         length -= bytesRead;
       }
     }
+
     /// <summary>
     /// Copies a specified number of bytes from one stream to another asynchronously.
     /// </summary>
@@ -193,6 +177,7 @@ namespace RB3toCON.Utils
         length -= bytesToRead;
       }
     }
+
     /// <summary>
     /// Copies a specified number of bytes between streams while swapping every adjacent
     /// pair of bytes (16-bit byte order conversion).
@@ -209,7 +194,8 @@ namespace RB3toCON.Utils
     /// </exception>
     public static async Task CopyAndSwap16Async(Stream source, Stream destination, long length)
     {
-      if (length % 2 != 0) throw new ArgumentException("The buffer length must be even for 16-bit swapping.", nameof(length));
+      if (length % 2 != 0)
+        throw new ArgumentException("The buffer length must be even for 16-bit swapping.", nameof(length));
       byte[] buffer = new byte[0x14000];
 
       while (length > 0)
@@ -232,19 +218,19 @@ namespace RB3toCON.Utils
       }
     }
   }
+
   /// <summary>
   /// Provides utilities for unlocking Xbox STFS packages.
   /// </summary>
   public static class CONUnlocker
   {
-
     /// <summary>
     /// Unlocks an STFS package (CON or LIVE) by modifying its unlock flag,
     /// allowing the content to appear as a full song in-game.
     /// </summary>
     /// <param name="file_path">The full path to the CON or LIVE package file.</param>
     /// <returns>
-    /// <see langword="true"/> if the package was successfully modified;
+    /// <c>True</c> if the package was successfully modified;
     /// otherwise, <see langword="false"/>.
     /// </returns>
     public static bool UnlockCON(string file_path)

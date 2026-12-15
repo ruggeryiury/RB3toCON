@@ -1,4 +1,18 @@
-[*.{cs,vb}]
+[*.{cs,csx}]
+# Non-configurable behaviors
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
 
-# IDE0032: Use auto property
-dotnet_style_prefer_auto_properties = false
+# Configurable behaviors
+# end_of_line = lf - there is no 'auto' with an .editorconfig
+indent_style = space
+indent_size = 2
+max_line_length = 300
+
+[*.{config,csproj,props,slnx,targets,xaml,xml}]
+indent_style = space
+indent_size = 2
+max_line_length = 100

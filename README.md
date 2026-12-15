@@ -5,5 +5,23 @@
 ## Usage
 
 ```bash
-RB3toCON.exe <PATH_TO_RB3_FILE> <PATH_TO_OUTPUT_CON>
+RB3toCON.exe <RB3FilePath> <CONFilePath>
+```
+
+```
+-n --package-name                  | (OPTIONAL)
+String                             | The package title displayed on the CON file.
+
+-d --package-desc                  | (OPTIONAL)
+String                             | The package description displayed on the CON file.
+
+-i --package-img                   | (OPTIONAL)
+File (path)                        | The path to a custom package image to be displayed on the Xbox dashboard.
+
+POSITIONAL ARGUMENTS
+RB3FilePath                        | (REQUIRED)
+File (path)                        | The Rock Band 3 Song Package file to be converted.
+
+CONFilePath                        | (OPTIONAL)
+File (path)                        | The destination path of the converted Xbox 360 CON file.
 ```

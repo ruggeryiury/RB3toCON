@@ -10,21 +10,18 @@ return await result.MapResult(
   async options =>
   {
     // Check input file existence
-    if (!File.Exists(options.RB3FilePath)) throw new FileNotFoundException($"Provided Rock Band 3 Song Package file path ({options.RB3FilePath}) does not exists.", options.RB3FilePath);
+    if (!File.Exists(options.RB3FilePath))
+      throw new FileNotFoundException($"Provided Rock Band 3 Song Package file path does not exists.", options.RB3FilePath);
 
-    if (options.CONFilePath != null)
-    {
-      // Checks the existence of a file on the destination path and delete it since it will be overwritten
-      if (File.Exists(options.CONFilePath)) File.Delete(options.CONFilePath);
-    }
-    else
-    {
-      // Assign a destination path if the path is not provided
-      options.CONFilePath ??= Path.ChangeExtension(options.RB3FilePath, null);
-    }
+    // Assign a destination path if the path is not provided
+    options.CONFilePath ??= Path.ChangeExtension(options.RB3FilePath, null);
+
+    // Checks the existence of a file on the destination path and delete it since it will be overwritten
+    if (File.Exists(options.CONFilePath))
+      File.Delete(options.CONFilePath);
 
     using RB3File rb3 = new(options.RB3FilePath);
-    await rb3.ConvertToSTFS(options.CONFilePath, options.PackageName, options.PackageDesc);
+    await rb3.ConvertToSTFS(options.CONFilePath, options.PackageName, options.PackageDesc, options.PackageImg);
     return 0;
   },
   errors =>
@@ -34,8 +31,8 @@ return await result.MapResult(
 
     if (args.Length == 0)
     {
-      Console.WriteLine("ERROR: No arguments provided\n");
-      ArgParserHelp.PrintRB3toCONConverterHelp();
+      Console.Error.WriteLine("ERROR: No arguments provided\n");
+      ArgParserHelp.PrintRB3toCONConverterHelp(true);
     }
     else if (errors.IsHelp())
     {
@@ -45,10 +42,11 @@ return await result.MapResult(
     else
     {
       var sentenceBuilder = SentenceBuilder.Create();
-      foreach (Error error in errors) Console.Error.WriteLine($"ERROR: {sentenceBuilder.FormatError(error)}");
+      foreach (Error error in errors)
+        Console.Error.WriteLine($"ERROR: {sentenceBuilder.FormatError(error)}");
       Console.WriteLine('\n');
 
-      ArgParserHelp.PrintRB3toCONConverterHelp();
+      ArgParserHelp.PrintRB3toCONConverterHelp(true);
     }
 
     return Task.FromResult(1);
