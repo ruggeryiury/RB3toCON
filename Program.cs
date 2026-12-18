@@ -26,29 +26,22 @@ return await result.MapResult(
   },
   errors =>
   {
+    var isError = !errors.IsHelp();
     ResourceManager.CleanTemporaryEntries();
-    Console.WriteLine("RB3toCON v1.0\nTo show help: -h / --help\n");
+    ArgParserHelp.PrintTitle(isError);
 
     if (args.Length == 0)
-    {
-      Console.Error.WriteLine("ERROR: No arguments provided\n");
-      ArgParserHelp.PrintRB3toCONConverterHelp(true);
-    }
-    else if (errors.IsHelp())
-    {
-      ArgParserHelp.PrintRB3toCONConverterHelp();
-      return Task.FromResult(0);
-    }
-    else
+      ArgParserHelp.PrintNoArgs(isError);
+    else if (isError)
     {
       var sentenceBuilder = SentenceBuilder.Create();
       foreach (Error error in errors)
         Console.Error.WriteLine($"ERROR: {sentenceBuilder.FormatError(error)}");
-      Console.WriteLine('\n');
-
-      ArgParserHelp.PrintRB3toCONConverterHelp(true);
+      Console.Error.WriteLine('\n');
     }
 
-    return Task.FromResult(1);
+    ArgParserHelp.PrintRB3toCONConverterHelp(isError);
+
+    return isError ? Task.FromResult(1) : Task.FromResult(0);
   }
 );

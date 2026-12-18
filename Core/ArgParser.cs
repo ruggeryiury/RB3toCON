@@ -35,8 +35,26 @@ namespace RB3toCON.ArgParser
     public string? PackageImg { get; set; }
   }
 
-  public class ArgParserHelp
+  public static class ArgParserHelp
   {
+    public static void PrintTitle(bool asError = false)
+    {
+      var text = "RB3toCON v1.0\nTo show help: -h / --help\n";
+      if (asError)
+        Console.Error.WriteLine(text);
+      else
+        Console.WriteLine(text);
+    }
+
+    public static void PrintNoArgs(bool asError = false)
+    {
+      var text = "ERROR: No arguments provided\n";
+      if (asError)
+        Console.Error.WriteLine(text);
+      else
+        Console.WriteLine(text);
+    }
+
     public static void PrintRB3toCONConverterHelp(bool asError = false)
     {
       List<string> paragraphs =
